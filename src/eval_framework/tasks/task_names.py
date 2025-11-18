@@ -76,6 +76,7 @@ def register_all_tasks() -> None:
     register_lazy_task("eval_framework.tasks.benchmarks.mmlu_pro.MMLU_PRO")
     register_lazy_task("eval_framework.tasks.benchmarks.mmlu_pro.MMLU_PRO_COT")
     register_lazy_task("eval_framework.tasks.benchmarks.mmlu.MMLU_COT")
+    register_lazy_task("eval_framework.tasks.benchmarks.mmlu.MMLU_COT_OPENGEN")
     register_lazy_task("eval_framework.tasks.benchmarks.mmmlu.MMMLU")
     register_lazy_task("eval_framework.tasks.benchmarks.mmmlu.MMMLU_GERMAN_COT")
     register_lazy_task("eval_framework.tasks.benchmarks.pawsx.PAWSX")

@@ -6,6 +6,8 @@ from eval_framework.metrics.loglikelihood.accuracy_loglikelihood import (
     AccuracyLoglikelihood,
     AccuracyNormLoglikelihood,
 )
+
+
 from eval_framework.tasks.base import BaseTask, Language, ResponseType, Sample
 from eval_framework.tasks.utils import get_n_letters
 
@@ -137,10 +139,12 @@ Answer with the full text of the correct answer."""
         return [f" {choice}" for choice in item["choices"]]
 
 
+
 class MMLU_COT(MMLU):
     """
     MMLU dataset with instruction to summarize reasoning and conclude with answer.
     Inspired by https://arxiv.org/pdf/2411.15124 (Table 44)
+    used for open generation
     """
 
     NAME = "MMLU_COT"
@@ -188,3 +192,79 @@ class MMLU_COT(MMLU):
             'Summarize your reasoning concisely, then conclude with "Therefore, the answer is: X", where X is '
             "one of A, B, C, or D."
         )
+
+
+
+
+from eval_framework.metrics.llm.llm_judge_completion_accuracy import LLMJudgeCompletionAccuracy
+
+class MMLU_COT_OPENGEN(MMLU):
+    """
+    MMLU dataset with instruction to summarize reasoning and conclude with answer.
+    Inspired by https://arxiv.org/pdf/2411.15124 (Table 44)
+    """
+
+    NAME = "MMLU_COT_OPENGEN"
+    RESPONSE_TYPE = ResponseType.COMPLETION
+    METRICS = [LLMJudgeCompletionAccuracy]
+    #PERTURBATION_UNMODIFIABLE_WORDS = ["Question", "Therefore", "the", "answer", "is", "ANSWER_LETTER"] + get_n_letters(4)
+
+    #ANS_RE = re.compile(r"Therefore, the answer is: ([ABCD])")
+
+    def __init__(self, num_fewshot: int = 0) -> None:
+        assert num_fewshot == 0, "Fewshot is not supported for MMLU_COT"
+        super().__init__(num_fewshot)
+        self.stop_sequences: list[str] = ["Question:"]
+
+    def _extract_answer(self, completion: str) -> str:
+        # match = self.ANS_RE.search(completion)
+        # if match:
+        #     match_str = match.group(1)
+        #     return match_str
+        # else:
+        #     return "[invalid]"
+        return completion
+
+    def _get_cue_text(self, item: dict[str, Any]) -> str:
+        return ""
+
+    def _get_ground_truth(self, item: dict[str, Any]) -> str | None:
+        answer_num=-1
+
+        print("Keys:", self.keys)
+        print("item[answer]:", item["answer"])
+        choices_str= "\n".join([f"{key}. {choice}" for key, choice in zip(self.keys, item["choices"])])
+        print("choices_str:", choices_str)
+        answer_num=item["answer"]
+        print("answer_num:", answer_num)        
+        ground_truth = item["choices"][answer_num] 
+        print("answer_letter:", self.keys[item['answer']])
+        print("ground_truth:", ground_truth)
+        
+        return ground_truth
+
+    def post_process_generated_completion(self, completion_text: str, sample: Sample | None = None) -> str:
+        for stop_sequence in self.stop_sequences:
+            if stop_sequence in completion_text:
+                completion_text = completion_text.split(stop_sequence)[0]
+        return self._extract_answer(completion_text)
+
+    def _get_instruction_text(self, item: dict[str, Any]) -> str:
+        question = item["question"].strip()
+        #choices = "\n".join([f"{key}. {choice}" for key, choice in zip(self.keys, item["choices"])])
+        return f"Question: {question}"
+
+    def _get_initial_prompt_text(self, item: dict[str, Any]) -> str:
+        #return (
+        #    f"The following are multiple choice questions about {self._get_subject_name(item)}. "
+        #    'Summarize your reasoning concisely, then conclude with "Therefore, the answer is: X", where X is '
+        #    "one of A, B, C, or D."
+        #)
+        return (
+            f"The following are multiple choice questions about {self._get_subject_name(item)}. "
+            'Summarize your reasoning concisely, and then conclude with the answer after "Therefore, the answer is: [Answer here]".'
+        )
+
+
+
+

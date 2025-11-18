@@ -112,7 +112,8 @@ requires = ["uv_build>=0.8.10,<0.9.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["eval_framework", "template_formatting"]
+#module-name = ["eval_framework", "template_formatting"]
+module-name = "eval_framework"
 
 [tool.uv]
 override-dependencies = [
@@ -135,10 +136,10 @@ name = "pytorch-default"
 url = "https://pypi.org/simple"
 explicit = true
 
-[tool.uv.extra-build-dependencies]
+#[tool.uv.extra-build-dependencies]
 # Build flash-attn with the same torch version as in the container. Details at:
 # https://docs.astral.sh/uv/concepts/projects/config/#augmenting-build-dependencies
-flash-attn = [{ requirement = "torch", match-runtime = true }]
+#flash-attn = [{ requirement = "torch", match-runtime = true }]
 
 [tool.ruff]
 line-length = 120
